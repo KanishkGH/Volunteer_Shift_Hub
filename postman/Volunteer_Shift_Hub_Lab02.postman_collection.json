@@ -1,0 +1,292 @@
+{
+  "info": {
+    "name": "Volunteer Shift Hub - Lab 02",
+    "description": "Postman collection covering OrganizerProfile (/api/profiles) and VolunteerShift (/api/listings) CRUD, search, owner lookups, PUT vs PATCH, explicit null handling, and error cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "ownerId", "value": "1", "type": "string" },
+    { "key": "shiftId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Organizer Profiles",
+      "item": [
+        {
+          "name": "Create OrganizerProfile (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('ownerId', body.id);",
+                  "pm.test('Contains DTO fields', () => {",
+                  "  pm.expect(body).to.include.keys('id', 'name', 'email', 'mission', 'causes');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"River Cleanup Collective\",\n  \"email\": \"river-team@example.test\",\n  \"mission\": \"Organizes riverside cleanups\",\n  \"causes\": [\"environment\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "List OrganizerProfiles (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles"
+          }
+        },
+        {
+          "name": "Get OrganizerProfile by ID (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/{{ownerId}}"
+          }
+        },
+        {
+          "name": "Search Profiles by Tag - Mixed Case (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag=EnViRoNmEnT",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles", "search"],
+              "query": [{ "key": "tag", "value": "EnViRoNmEnT" }]
+            }
+          }
+        },
+        {
+          "name": "Search Profiles by Tag - No Match (200 [])",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/search?tag=environ",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "profiles", "search"],
+              "query": [{ "key": "tag", "value": "environ" }]
+            }
+          }
+        },
+        {
+          "name": "Replace OrganizerProfile PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"River Cleanup Collective\",\n  \"email\": \"river-team@example.test\",\n  \"mission\": \"Expanded riverside cleanups and education\",\n  \"causes\": [\"environment\", \"education\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Patch OrganizerProfile - Single Field (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mission\": \"Organizes monthly riverside cleanups\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - Patch OrganizerProfile Explicit Null (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mission\": null\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - Duplicate Email Case-Insensitive (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Org\",\n  \"email\": \"RIVER-TEAM@example.test\",\n  \"mission\": \"Should fail with 409 Conflict\",\n  \"causes\": [\"environment\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - Invalid OrganizerProfile Input (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"mission\": \"Invalid test\",\n  \"causes\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - OrganizerProfile Not Found (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/99999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Volunteer Shifts",
+      "item": [
+        {
+          "name": "Create VolunteerShift (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('shiftId', body.id);",
+                  "pm.test('Contains DTO fields', () => {",
+                  "  pm.expect(body).to.include.keys('id', 'title', 'description', 'causeTags', 'ownerId');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Riverside sorting shift\",\n  \"description\": \"Saturday 09:00 at the east entrance\",\n  \"causeTags\": [\"cleanup\"],\n  \"ownerId\": {{ownerId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "List VolunteerShifts (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings"
+          }
+        },
+        {
+          "name": "Get VolunteerShift by ID (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/{{shiftId}}"
+          }
+        },
+        {
+          "name": "Search VolunteerShifts by Tag - Mixed Case (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag=CLEANUP",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings", "search"],
+              "query": [{ "key": "tag", "value": "CLEANUP" }]
+            }
+          }
+        },
+        {
+          "name": "Search VolunteerShifts by Tag - No Match (200 [])",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/search?tag=clean",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "listings", "search"],
+              "query": [{ "key": "tag", "value": "clean" }]
+            }
+          }
+        },
+        {
+          "name": "Find Shifts by Existing Owner (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/by-owner/{{ownerId}}"
+          }
+        },
+        {
+          "name": "Replace VolunteerShift PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings/{{shiftId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Riverside sorting and bagging shift\",\n  \"description\": \"Saturday 09:00 at the east entrance; gloves provided\",\n  \"causeTags\": [\"cleanup\", \"environment\"],\n  \"ownerId\": {{ownerId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Patch VolunteerShift - Single Field (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings/{{shiftId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Morning riverside sorting shift\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - Patch VolunteerShift Explicit Null (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings/{{shiftId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ownerId\": null\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - Find Shifts by Unknown Owner (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/by-owner/99999"
+          }
+        },
+        {
+          "name": "Error - Create Shift with Unknown Owner (404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Orphan shift\",\n  \"description\": \"No matching owner\",\n  \"causeTags\": [\"cleanup\"],\n  \"ownerId\": 99999\n}"
+            }
+          }
+        },
+        {
+          "name": "Error - VolunteerShift Not Found (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/listings/99999"
+          }
+        }
+      ]
+    }
+  ]
+}
